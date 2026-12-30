@@ -75,9 +75,10 @@ jobs:
           ls -1 "$SDK_DIR/build-tools" || true
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.3.1"
+          cache-provider: basic
 
       - name: Restore debug signing keystore
         shell: bash
@@ -101,6 +102,10 @@ jobs:
       - name: Build debug APK
         shell: bash
         run: |
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing; Google Sign-In and Firestore may not connect."
+          fi
+          test -s debug.keystore
           if [ -f gradlew ]; then
             chmod +x gradlew
             ./gradlew :app:assembleDebug --no-daemon --stacktrace
@@ -127,6 +132,6 @@ jobs:
             Automated Android APK build for **Skrity**.
 
             Download `Skrity.apk` below, open it on your Android phone, and tap **Install**.
-          prerelease: true
+          prerelease: false
           make_latest: "true"
           files: Skrity.apk
