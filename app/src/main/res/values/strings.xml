@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">Skrity</string>
+    <string name="tagline">Share moments, sparks &amp; real stories</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="welcome_title">Where bright thoughts &amp; moments flow together.</string>
+    <string name="welcome_subtitle">Express yourself with posts, photos, 24h notes, and real-time conversations in a sleek space.</string>
+    <string name="auth_error_generic">Could not sign in right now. Please try again.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Feed</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Feed -->
+    <string name="feed_for_you">For You</string>
+    <string name="feed_following">Following</string>
+    <string name="feed_empty_title">It is quiet here for now</string>
+    <string name="feed_empty_subtitle">Be the first to share a thought, moment, or photo on Skrity.</string>
+    <string name="feed_following_empty_title">Follow people to fill this feed</string>
+    <string name="feed_following_empty_subtitle">Discover creators and friends in Explore to see their latest posts here.</string>
+    <string name="create_post_fab">New post</string>
+
+    <!-- Compose -->
+    <string name="compose_title">Create post</string>
+    <string name="compose_edit_title">Edit post</string>
+    <string name="compose_placeholder">What is on your mind today? Add #hashtags to help others discover it.</string>
+    <string name="compose_publish">Post</string>
+    <string name="compose_save">Save</string>
+    <string name="compose_add_photo">Add photo</string>
+    <string name="compose_remove_photo">Remove photo</string>
+    <string name="compose_visibility_public">Public</string>
+    <string name="compose_visibility_private">Only me</string>
+
+    <!-- Explore -->
+    <string name="explore_search_hint">Search posts, #tags or people</string>
+    <string name="explore_suggested_people">People on Skrity</string>
+    <string name="explore_trending_tags">Trending topics</string>
+    <string name="explore_no_results">No matching posts or people found.</string>
+
+    <!-- Comments & Post Detail -->
+    <string name="post_detail_title">Post</string>
+    <string name="comments_heading">Comments</string>
+    <string name="comment_hint">Write a reply…</string>
+    <string name="comment_send">Send</string>
+    <string name="no_comments_yet">No comments yet. Start the conversation!</string>
+
+    <!-- Actions -->
+    <string name="action_follow">Follow</string>
+    <string name="action_following">Following</string>
+    <string name="action_message">Message</string>
+    <string name="action_edit_profile">Edit profile</string>
+    <string name="action_share">Share</string>
+    <string name="action_report">Report</string>
+    <string name="action_block">Block user</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_mark_all_read">Mark all read</string>
+
+    <!-- Activity -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_empty">No notifications yet. Likes, replies, reposts, and new followers will appear here.</string>
+
+    <!-- Inbox -->
+    <string name="inbox_title">Messages</string>
+    <string name="inbox_empty">No conversations yet. Visit someone\'s profile and tap Message to start chatting.</string>
+    <string name="chat_hint">Write a message…</string>
+
+    <!-- Profile & Onboarding -->
+    <string name="onboarding_title">Welcome to Skrity</string>
+    <string name="onboarding_subtitle">Set up your profile so friends can find and connect with you.</string>
+    <string name="onboarding_finish">Enter Skrity</string>
+    <string name="profile_posts_tab">Posts</string>
+    <string name="profile_reposts_tab">Reposts</string>
+    <string name="profile_saved_tab">Saved</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_privacy_note">Your email is stored privately and never shown on your public profile.</string>
+</resources>

@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public social profile for a Skrity user (no PII such as email or phone).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the profile owner." },
+        "displayName": { "type": "string", "description": "Public display name (1-60 chars)." },
+        "handle": { "type": "string", "description": "Unique-style lowercase handle without @ (3-24 chars)." },
+        "bio": { "type": "string", "description": "Short biography (max 240 chars)." },
+        "avatarUrl": { "type": "string", "description": "Optional profile image URL or data URI." },
+        "location": { "type": "string", "description": "Optional city or region (max 60 chars)." },
+        "website": { "type": "string", "description": "Optional personal link (max 120 chars)." },
+        "accentColorHex": { "type": "string", "description": "Hex color for avatar fallback ring." },
+        "discoverable": { "type": "boolean", "description": "Whether the profile appears in search and suggestions." },
+        "postsCount": { "type": "integer", "description": "Total number of posts created by user." },
+        "followersCount": { "type": "integer", "description": "Total number of followers." },
+        "followingCount": { "type": "integer", "description": "Total number of users followed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "displayName", "handle", "discoverable", "postsCount", "followersCount", "followingCount", "createdAt", "updatedAt"]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Private PII and client preferences isolated strictly to the account owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string", "description": "Private Google account email." },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "onboardingDone": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeMode", "onboardingDone", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A user-authored social post with optional compressed photo data URI and tags.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "authorAccentHex": { "type": "string" },
+        "content": { "type": "string", "description": "Post text (1-1000 chars)." },
+        "mediaDataUrl": { "type": "string", "description": "Optional compressed JPEG base64 data URI." },
+        "category": { "type": "string", "enum": ["thought", "photo", "story", "tech", "art", "life"] },
+        "tags": { "type": "array", "description": "Up to 6 lowercase hashtag strings." },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "likeCount": { "type": "integer" },
+        "commentCount": { "type": "integer" },
+        "repostCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorHandle", "content", "category", "tags", "visibility", "likeCount", "commentCount", "repostCount", "createdAt", "updatedAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Like record under a post keyed by liker UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a post with denormalized visibility for rule-safe queries.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "postVisibility": { "type": "string", "enum": ["public", "private"] },
+        "postAuthorId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "authorAccentHex": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "postVisibility", "postAuthorId", "authorId", "authorName", "authorHandle", "content", "createdAt"]
+    },
+    "UserRelation": {
+      "title": "UserRelation",
+      "description": "Follow, follower, bookmark, like mirror, repost mirror, or block relation record.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "targetId", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Activity notification delivered to a user's private inbox.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorHandle": { "type": "string" },
+        "actorAvatarUrl": { "type": "string" },
+        "actorAccentHex": { "type": "string" },
+        "type": { "type": "string", "enum": ["like", "comment", "follow", "repost"] },
+        "postId": { "type": "string" },
+        "previewText": { "type": "string" },
+        "seen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "actorId", "actorName", "actorHandle", "type", "seen", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct message thread between two Skrity users.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantHandles": { "type": "object" },
+        "participantAccents": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "participantNames", "participantHandles", "participantAccents", "lastMessageText", "lastMessageSenderId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct message inside a conversation with denormalized participantUids.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participantUids", "senderId", "text", "createdAt"]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "User-submitted safety report for a post or profile.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["post", "profile"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "createdAt"]
+    },
+    "Moment": {
+      "title": "Moment",
+      "description": "Short 24-hour status note or fleeting thought shown in the Feed Moments bar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "authorAccentHex": { "type": "string" },
+        "text": { "type": "string", "description": "Short status note (1-120 chars)." },
+        "moodEmoji": { "type": "string", "description": "Optional mood emoji." },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHandle", "text", "visibility", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public discoverable profiles without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Private owner-only account details and preferences."
+    },
+    "/users/{userId}/following/{targetUid}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Users that userId follows."
+    },
+    "/users/{userId}/followers/{actorUid}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Followers of userId."
+    },
+    "/users/{userId}/bookmarks/{postId}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Saved posts private to userId."
+    },
+    "/users/{userId}/liked_posts/{postId}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Post IDs liked by userId."
+    },
+    "/users/{userId}/reposted_posts/{postId}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Post IDs reposted by userId."
+    },
+    "/users/{userId}/blocked_users/{targetUid}": {
+      "schema": { "$ref": "#/entities/UserRelation" },
+      "description": "Blocked user IDs private to userId."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Activity notifications for userId."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Social posts with public/private visibility."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Users who liked postId."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments under postId."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "1-on-1 direct message threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a direct message thread."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "Trust & safety content reports."
+    },
+    "/moments/{userId}": {
+      "schema": { "$ref": "#/entities/Moment" },
+      "description": "Live fleeting 24-hour status moments shown above the feed."
+    }
+  }
+}

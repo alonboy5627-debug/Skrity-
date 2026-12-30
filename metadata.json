@@ -1,0 +1,6 @@
+{
+  "name": "Skrity",
+  "description": "A real-time social media platform to share moments, thoughts, stories, and connect with your community.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
