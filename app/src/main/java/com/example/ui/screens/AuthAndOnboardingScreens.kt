@@ -63,6 +63,7 @@ import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.launchGoogleSignIn
 import com.example.data.sanitizeHandle
+import com.example.data.suggestHandle
 import com.example.ui.components.SkrityAvatar
 import com.example.ui.components.SkrityBrandWordmark
 import com.example.ui.components.SkrityGradientButton
@@ -314,7 +315,7 @@ fun OnboardingScreen(
 ) {
     val defaultHandle = remember(initialEmail, initialName) {
         val base = initialEmail?.substringBefore("@") ?: initialName.replace(" ", ".")
-        sanitizeHandle(base)
+        suggestHandle(base)
     }
     var displayName by remember { mutableStateOf(initialName.ifBlank { "" }) }
     var handle by remember { mutableStateOf(defaultHandle) }

@@ -191,9 +191,11 @@ fun InboxScreen(
                         ) {
                             items(visibleConversations, key = { it.id }) { conv ->
                                 val otherUid = conv.participantUids.firstOrNull { it != currentUserId } ?: return@items
-                                val otherName = conv.participantNames[otherUid] ?: "Skrity User"
-                                val otherHandle = conv.participantHandles[otherUid] ?: "user"
-                                val otherAccent = conv.participantAccents[otherUid] ?: "#38A5F5"
+                                val otherProfile = profiles.firstOrNull { it.userId == otherUid }
+                                val otherName = conv.participantNames[otherUid] ?: otherProfile?.displayName ?: "Skrity User"
+                                val otherHandle = conv.participantHandles[otherUid] ?: otherProfile?.handle ?: "user"
+                                val otherAccent = conv.participantAccents[otherUid] ?: otherProfile?.accentColorHex ?: "#38A5F5"
+                                val otherAvatarUrl = otherProfile?.avatarUrl.orEmpty()
                                 val previewPrefix = if (conv.lastMessageSenderId == currentUserId) "You: " else ""
 
                                 Surface(
@@ -211,7 +213,7 @@ fun InboxScreen(
                                     ) {
                                         SkrityAvatar(
                                             name = otherName,
-                                            avatarUrl = "",
+                                            avatarUrl = otherAvatarUrl,
                                             accentHex = otherAccent,
                                             size = 48.dp,
                                         )
@@ -339,7 +341,7 @@ fun ChatThreadScreen(
     onBack: () -> Unit,
     onProfileClick: (String) -> Unit,
     onSendMessage: (UserProfile, String, () -> Unit) -> Unit,
-    onDeleteMessage: (otherUserId: String, messageId: String) -> Unit,
+    onDeleteMessage: (otherUserId: String, messageId: String, isLatestMessage: Boolean) -> Unit,
 ) {
     BackHandler(onBack = onBack)
 
@@ -526,7 +528,8 @@ fun ChatThreadScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val partnerUid = otherUser?.userId
-                    if (partnerUid != null) onDeleteMessage(partnerUid, msg.id)
+                    val isLatest = msg.id == messages.lastOrNull()?.id
+                    if (partnerUid != null) onDeleteMessage(partnerUid, msg.id, isLatest)
                     pendingDeleteMsg = null
                 }) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))

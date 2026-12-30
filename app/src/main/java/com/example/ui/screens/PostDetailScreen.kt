@@ -139,9 +139,9 @@ fun PostDetailScreen(
                             onShareClick = { onShareClick(post) },
                             onTagClick = onTagClick,
                             onEditClick = { onEditPost(post) },
-                            onDeleteClick = { onDeletePost(post); onBack() },
+                            onDeleteClick = { onDeletePost(post) },
                             onReportClick = { onReportPost(post) },
-                            onBlockClick = { onBlockAuthor(post.authorId); onBack() },
+                            onBlockClick = { onBlockAuthor(post.authorId) },
                         )
                     }
 

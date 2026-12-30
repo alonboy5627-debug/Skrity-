@@ -320,15 +320,34 @@ class SocialRepository(
         }
     }
 
-    suspend fun deleteMessage(otherUserId: String, messageId: String): Result<Unit> {
+    suspend fun deleteMessage(
+        otherUserId: String,
+        messageId: String,
+        isLatestMessage: Boolean = false,
+    ): Result<Unit> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         if (messageId.isBlank()) return Result.success(Unit)
         val convId = deterministicConversationId(uid, otherUserId)
         return try {
-            db.collection("conversations").document(convId)
-                .collection("messages").document(messageId)
-                .delete()
-                .await()
+            val convRef = db.collection("conversations").document(convId)
+            val msgRef = convRef.collection("messages").document(messageId)
+            if (isLatestMessage) {
+                val convSnap = convRef.get().await()
+                val batch = db.batch()
+                batch.delete(msgRef)
+                if (convSnap.exists() && convSnap.getString("lastMessageSenderId") == uid) {
+                    batch.update(
+                        convRef,
+                        mapOf(
+                            "lastMessageText" to "Message deleted",
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        ),
+                    )
+                }
+                batch.commit().await()
+            } else {
+                msgRef.delete().await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

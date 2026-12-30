@@ -84,6 +84,10 @@ class SkrityViewModel(
     private val _selectedPostKey = MutableStateFlow<Pair<String, String>?>(null)
     private val _activeChatPartnerId = MutableStateFlow<String?>(null)
 
+    private val inFlightLikes = mutableSetOf<String>()
+    private val inFlightReposts = mutableSetOf<String>()
+    private val inFlightFollows = mutableSetOf<String>()
+
     private fun <T> Flow<T>.toUiState(label: String): StateFlow<UiState<T>> =
         this.map<T, UiState<T>> { UiState.Success(it) }
             .catch { error ->
@@ -164,8 +168,19 @@ class SkrityViewModel(
     val notificationsState: StateFlow<UiState<List<NotificationItem>>> =
         socialRepo.observeNotifications(currentUserId).toUiState("activity")
 
+    val visibleNotificationsState: StateFlow<UiState<List<NotificationItem>>> = combine(
+        notificationsState,
+        blockedIds,
+    ) { state, blocked ->
+        when (state) {
+            is UiState.Success -> UiState.Success(state.data.filter { it.actorId !in blocked })
+            UiState.Loading -> UiState.Loading
+            is UiState.Error -> state
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState.Loading)
+
     val unreadNotificationCount: StateFlow<Int> =
-        notificationsState.map { state ->
+        visibleNotificationsState.map { state ->
             if (state is UiState.Success) state.data.count { !it.seen } else 0
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
@@ -285,7 +300,9 @@ class SkrityViewModel(
         _overlayStack.value = next
         if (popped is SkrityOverlay.PostDetail) {
             val prevPost = next.filterIsInstance<SkrityOverlay.PostDetail>().lastOrNull()
-            _selectedPostKey.value = prevPost?.let { it.postId to "public" }
+            _selectedPostKey.value = prevPost?.let {
+                it.postId to (findPostById(it.postId)?.visibility ?: "public")
+            }
         }
         if (popped is SkrityOverlay.ChatThread) {
             val prevChat = next.filterIsInstance<SkrityOverlay.ChatThread>().lastOrNull()
@@ -403,20 +420,30 @@ class SkrityViewModel(
 
     fun toggleLike(post: Post) {
         val actor = myProfile ?: return
+        if (!inFlightLikes.add(post.id)) return
         val currentlyLiked = post.id in likedPostIds.value
         viewModelScope.launch {
-            socialRepo.toggleLike(post, actor, currentlyLiked)
-                .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not update like.")) }
+            try {
+                socialRepo.toggleLike(post, actor, currentlyLiked)
+                    .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not update like.")) }
+            } finally {
+                inFlightLikes.remove(post.id)
+            }
         }
     }
 
     fun toggleRepost(post: Post) {
         val actor = myProfile ?: return
+        if (!inFlightReposts.add(post.id)) return
         val currentlyReposted = post.id in repostedPostIds.value
         viewModelScope.launch {
-            socialRepo.toggleRepost(post, actor, currentlyReposted)
-                .onSuccess { if (!currentlyReposted) emitMessage("Reposted to your profile") }
-                .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not repost.")) }
+            try {
+                socialRepo.toggleRepost(post, actor, currentlyReposted)
+                    .onSuccess { if (!currentlyReposted) emitMessage("Reposted to your profile") }
+                    .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not repost.")) }
+            } finally {
+                inFlightReposts.remove(post.id)
+            }
         }
     }
 
@@ -431,10 +458,15 @@ class SkrityViewModel(
 
     fun toggleFollow(target: UserProfile) {
         val actor = myProfile ?: return
+        if (!inFlightFollows.add(target.userId)) return
         val currentlyFollowing = target.userId in followingIds.value
         viewModelScope.launch {
-            socialRepo.toggleFollow(actor, target, currentlyFollowing)
-                .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not update follow.")) }
+            try {
+                socialRepo.toggleFollow(actor, target, currentlyFollowing)
+                    .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not update follow.")) }
+            } finally {
+                inFlightFollows.remove(target.userId)
+            }
         }
     }
 
@@ -455,7 +487,7 @@ class SkrityViewModel(
     }
 
     fun markAllNotificationsRead() {
-        val items = (notificationsState.value as? UiState.Success)?.data.orEmpty()
+        val items = (visibleNotificationsState.value as? UiState.Success)?.data.orEmpty()
         viewModelScope.launch {
             socialRepo.markAllNotificationsRead(items)
         }
@@ -493,9 +525,9 @@ class SkrityViewModel(
         }
     }
 
-    fun deleteMessage(otherUserId: String, messageId: String) {
+    fun deleteMessage(otherUserId: String, messageId: String, isLatestMessage: Boolean = false) {
         viewModelScope.launch {
-            socialRepo.deleteMessage(otherUserId, messageId)
+            socialRepo.deleteMessage(otherUserId, messageId, isLatestMessage)
                 .onSuccess { emitMessage("Message deleted") }
                 .onFailure { emitMessage(friendlyFirestoreMessage(it, "Could not delete message.")) }
         }

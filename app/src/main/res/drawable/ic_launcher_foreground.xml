@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_skrity_logo_clean"
+        android:drawable="@drawable/img_skrity_brand_logo_1798622016899"
         android:gravity="center" />
 </layer-list>

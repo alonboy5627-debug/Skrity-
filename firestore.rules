@@ -36,8 +36,19 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    function isValidTag(tag) {
+      return tag is string && tag.size() >= 1 && tag.size() <= 30;
+    }
+
     function isValidTagList(tags) {
-      return tags is list && tags.size() <= 6 && (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 30));
+      return tags is list &&
+             tags.size() <= 6 &&
+             (tags.size() < 1 || isValidTag(tags[0])) &&
+             (tags.size() < 2 || isValidTag(tags[1])) &&
+             (tags.size() < 3 || isValidTag(tags[2])) &&
+             (tags.size() < 4 || isValidTag(tags[3])) &&
+             (tags.size() < 5 || isValidTag(tags[4])) &&
+             (tags.size() < 6 || isValidTag(tags[5]));
     }
 
     // --- VALIDATION BLUEPRINTS ---
@@ -375,7 +386,10 @@ service cloud.firestore {
                          incoming().keys().hasAll(['postId', 'postVisibility', 'postAuthorId', 'authorId', 'authorName', 'authorHandle', 'content', 'createdAt']) &&
                          incoming().keys().hasOnly(['postId', 'postVisibility', 'postAuthorId', 'authorId', 'authorName', 'authorHandle', 'authorAvatarUrl', 'authorAccentHex', 'content', 'createdAt']) &&
                          isValidPostComment(incoming(), postId) &&
-                         exists(/databases/$(database)/documents/posts/$(postId));
+                         exists(/databases/$(database)/documents/posts/$(postId)) &&
+                         get(/databases/$(database)/documents/posts/$(postId)).data.visibility == incoming().postVisibility &&
+                         get(/databases/$(database)/documents/posts/$(postId)).data.authorId == incoming().postAuthorId &&
+                         (incoming().postVisibility == 'public' || incoming().postAuthorId == request.auth.uid);
         allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
                          (existing().authorId == request.auth.uid || existing().postAuthorId == request.auth.uid);
       }
@@ -383,7 +397,13 @@ service cloud.firestore {
 
     // --- 4. DIRECT MESSAGE CONVERSATIONS ---
     match /conversations/{conversationId} {
-      allow get: if isSignedIn() && isValidId(conversationId) && request.auth.uid in existing().participantUids;
+      allow get: if isSignedIn() && isValidId(conversationId) && (
+                   (resource == null && (
+                     conversationId.matches('^' + request.auth.uid + '_.+$') ||
+                     conversationId.matches('^.+_' + request.auth.uid + '$')
+                   )) ||
+                   (resource != null && request.auth.uid in existing().participantUids)
+                 );
       allow list: if isSignedIn() && request.auth.uid in existing().participantUids;
 
       allow create: if isSignedIn() && isValidId(conversationId) &&

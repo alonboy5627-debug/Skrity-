@@ -168,12 +168,15 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
-fun sanitizeHandle(raw: String): String {
-    val cleaned = raw.lowercase()
+fun sanitizeHandle(raw: String): String =
+    raw.lowercase()
         .replace("@", "")
         .replace(Regex("[^a-z0-9_.]"), "")
         .trim('.')
         .take(24)
+
+fun suggestHandle(raw: String): String {
+    val cleaned = sanitizeHandle(raw)
     return if (cleaned.length >= 3) cleaned else (cleaned + "skr").take(24)
 }
 

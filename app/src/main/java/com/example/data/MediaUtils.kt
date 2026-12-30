@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import java.io.ByteArrayOutputStream
 /**
  * Compresses a user-selected Photo Picker URI into a compact JPEG Base64 data URI
  * safe to embed inside a Firestore post document (well under the 350 KB rule cap).
+ * Honors EXIF orientation metadata so portrait camera photos do not upload sideways.
  */
 suspend fun encodeCompressedImageDataUrl(
     context: Context,
@@ -27,6 +29,17 @@ suspend fun encodeCompressedImageDataUrl(
             BitmapFactory.decodeStream(stream, null, bounds)
         } ?: return@withContext Result.failure(IllegalArgumentException("Unable to read image."))
 
+        val orientation = try {
+            resolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+
         val longest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
         var sampleSize = 1
         while (longest / sampleSize > maxDimension * 2) {
@@ -38,7 +51,7 @@ suspend fun encodeCompressedImageDataUrl(
             BitmapFactory.decodeStream(stream, null, decodeOpts)
         } ?: return@withContext Result.failure(IllegalArgumentException("Unable to decode image."))
 
-        val scaled = scaleDownBitmap(decoded, maxDimension)
+        val scaled = scaleAndOrientBitmap(decoded, maxDimension, orientation)
         if (scaled !== decoded) decoded.recycle()
 
         var quality = 74
@@ -67,13 +80,35 @@ suspend fun encodeCompressedImageDataUrl(
     }
 }
 
-private fun scaleDownBitmap(bitmap: Bitmap, maxDim: Int): Bitmap {
+private fun scaleAndOrientBitmap(bitmap: Bitmap, maxDim: Int, exifOrientation: Int): Bitmap {
     val w = bitmap.width
     val h = bitmap.height
     val longest = maxOf(w, h)
-    if (longest <= maxDim) return bitmap
-    val scale = maxDim.toFloat() / longest.toFloat()
-    val matrix = Matrix().apply { postScale(scale, scale) }
+    val scale = if (longest > maxDim) maxDim.toFloat() / longest.toFloat() else 1f
+    val matrix = Matrix()
+    if (scale < 1f) {
+        matrix.postScale(scale, scale)
+    }
+    when (exifOrientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+            matrix.postRotate(180f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(-90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(-90f)
+        else -> Unit
+    }
+    if (matrix.isIdentity) return bitmap
     return Bitmap.createBitmap(bitmap, 0, 0, w, h, matrix, true)
 }
 

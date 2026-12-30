@@ -253,6 +253,38 @@ test("Posts: create, query public, reject private read by others, atomic like & 
     alice.collection("posts").doc("post_1").collection("comments").where("postVisibility", "==", "public").get()
   );
 
+  // Spoofed public comment on private post must fail
+  await assertFails(
+    bob.collection("posts").doc("post_priv").collection("comments").doc("c_evil").set({
+      postId: "post_priv",
+      postVisibility: "public",
+      postAuthorId: ALICE,
+      authorId: BOB,
+      authorName: "Bob",
+      authorHandle: "bob_dev",
+      content: "Trying to comment on private post",
+      createdAt: pastDate(800),
+    })
+  );
+
+  // Invalid non-string tag at index 1 must fail
+  await assertFails(
+    alice.collection("posts").doc("post_bad_tag").set({
+      authorId: ALICE,
+      authorName: "Alice",
+      authorHandle: "alice.r",
+      content: "Bad tags",
+      category: "thought",
+      tags: ["valid", 12345],
+      visibility: "public",
+      likeCount: 0,
+      commentCount: 0,
+      repostCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
   // Bob cannot delete Alice's post
   await assertFails(bob.collection("posts").doc("post_1").delete());
 });
@@ -314,6 +346,10 @@ test("Conversations: participant-only DM threads and batched first message", asy
   const charlie = testEnv.authenticatedContext(CHARLIE).firestore();
   const convId = `${ALICE}_${BOB}`;
   const now = pastDate(2000);
+
+  // First DM check: participants can get() non-existent doc; Charlie cannot probe it
+  await assertSucceeds(alice.collection("conversations").doc(convId).get());
+  await assertFails(charlie.collection("conversations").doc(convId).get());
 
   const batch = alice.batch();
   batch.set(alice.collection("conversations").doc(convId), {

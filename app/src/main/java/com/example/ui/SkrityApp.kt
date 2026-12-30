@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -47,6 +48,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -179,7 +181,7 @@ private fun AuthenticatedSkrityShell(
     val blockedIds by viewModel.blockedIds.collectAsStateWithLifecycle()
     val visibleMoments by viewModel.visibleMoments.collectAsStateWithLifecycle()
     val fetchedProfiles by viewModel.fetchedProfiles.collectAsStateWithLifecycle()
-    val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
+    val visibleNotificationsState by viewModel.visibleNotificationsState.collectAsStateWithLifecycle()
     val unreadCount by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
     val conversationsState by viewModel.conversationsState.collectAsStateWithLifecycle()
     val activeCommentsState by viewModel.activeCommentsState.collectAsStateWithLifecycle()
@@ -289,7 +291,10 @@ private fun AuthenticatedSkrityShell(
                                         onEditPost = { viewModel.openEditPost(it) },
                                         onDeletePost = { pendingDeletePost = it },
                                         onReportPost = { pendingReportTarget = "post" to it.id },
-                                        onBlockAuthor = { viewModel.blockUser(it) },
+                                        onBlockAuthor = {
+                                            viewModel.blockUser(it)
+                                            viewModel.popOverlay()
+                                        },
                                         onSendComment = { p, text, onDone -> viewModel.addComment(p, text, onDone) },
                                         onDeleteComment = { p, cid -> viewModel.deleteComment(p, cid) },
                                     )
@@ -344,8 +349,8 @@ private fun AuthenticatedSkrityShell(
                                         onSendMessage = { partner, text, onDone ->
                                             viewModel.sendMessage(partner, text, onDone)
                                         },
-                                        onDeleteMessage = { partnerUid, msgId ->
-                                            viewModel.deleteMessage(partnerUid, msgId)
+                                        onDeleteMessage = { partnerUid, msgId, isLatest ->
+                                            viewModel.deleteMessage(partnerUid, msgId, isLatest)
                                         },
                                     )
                                 }
@@ -384,8 +389,8 @@ private fun AuthenticatedSkrityShell(
                                 is SkrityOverlay.Connections -> {
                                     ConnectionsScreen(
                                         initialTab = topOverlay.initialTab,
-                                        followerIds = followerIds,
-                                        followingIds = followingIds,
+                                        followerIds = remember(followerIds, blockedIds) { followerIds - blockedIds },
+                                        followingIds = remember(followingIds, blockedIds) { followingIds - blockedIds },
                                         allProfiles = allProfiles,
                                         onBack = { viewModel.popOverlay() },
                                         onProfileClick = { uid -> viewModel.openUserProfile(uid) },
@@ -536,7 +541,7 @@ private fun AuthenticatedSkrityShell(
                                                 )
 
                                                 SkrityTab.ACTIVITY -> ActivityScreen(
-                                                    notificationsState = notificationsState,
+                                                    notificationsState = visibleNotificationsState,
                                                     unreadCount = unreadCount,
                                                     onMarkAllRead = { viewModel.markAllNotificationsRead() },
                                                     onDeleteNotification = { id -> viewModel.deleteNotification(id) },
@@ -603,6 +608,9 @@ private fun AuthenticatedSkrityShell(
                             confirmButton = {
                                 TextButton(onClick = {
                                     viewModel.deletePost(target.id)
+                                    if (topOverlay is SkrityOverlay.PostDetail && topOverlay.postId == target.id) {
+                                        viewModel.popOverlay()
+                                    }
                                     pendingDeletePost = null
                                 }) {
                                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
@@ -619,16 +627,21 @@ private fun AuthenticatedSkrityShell(
                     // Report Content/Profile Dialog
                     pendingReportTarget?.let { (targetType, targetId) ->
                         val reasons = listOf("Spam or misleading", "Harassment or hate", "Inappropriate content", "Other")
-                        var selectedReason by remember { mutableStateOf(reasons.first()) }
+                        var selectedReason by remember(targetType, targetId) { mutableStateOf(reasons.first()) }
                         AlertDialog(
                             onDismissRequest = { pendingReportTarget = null },
                             title = { Text(if (targetType == "profile") "Report profile" else "Report post") },
                             text = {
-                                androidx.compose.foundation.layout.Column {
+                                Column {
                                     reasons.forEach { reason ->
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(vertical = 2.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { selectedReason = reason }
+                                                .padding(vertical = 2.dp),
                                         ) {
                                             RadioButton(
                                                 selected = selectedReason == reason,

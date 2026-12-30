@@ -592,6 +592,9 @@ fun EditProfileScreen(
     var website by remember { mutableStateOf(profile.website) }
     var accentHex by remember { mutableStateOf(profile.accentColorHex) }
     var discoverable by remember { mutableStateOf(profile.discoverable) }
+    val cleanedHandle = sanitizeHandle(handle)
+    val isHandleValid = cleanedHandle.length >= 3
+    val isNameValid = displayName.trim().isNotEmpty()
 
     Column(
         modifier = Modifier
@@ -615,9 +618,9 @@ fun EditProfileScreen(
             }
             Button(
                 onClick = {
-                    onSave(displayName.trim(), sanitizeHandle(handle), bio.trim(), location.trim(), website.trim(), accentHex, discoverable)
+                    onSave(displayName.trim(), cleanedHandle, bio.trim(), location.trim(), website.trim(), accentHex, discoverable)
                 },
-                enabled = !isBusy && displayName.trim().isNotEmpty(),
+                enabled = !isBusy && isNameValid && isHandleValid,
                 shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.padding(end = 8.dp),
             ) {
@@ -670,6 +673,13 @@ fun EditProfileScreen(
                 onValueChange = { handle = it.lowercase().take(24) },
                 label = { Text("Handle") },
                 prefix = { Text("@") },
+                isError = !isHandleValid,
+                supportingText = {
+                    Text(
+                        if (!isHandleValid) "Handle must be at least 3 characters (letters, numbers, dots, or underscores)"
+                        else "@$cleanedHandle",
+                    )
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),

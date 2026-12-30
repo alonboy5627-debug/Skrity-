@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,13 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -142,85 +136,38 @@ fun SkrityLogoMark(
     modifier: Modifier = Modifier,
 ) {
     val previewLogo = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_skrity_logo_clean)
+        painterResource(R.drawable.img_skrity_brand_logo_1798622016899)
     } else null
+    val shape = RoundedCornerShape(size * 0.30f)
 
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.30f))
-            .background(SkrityBrandGradient)
+            .shadow(
+                elevation = 4.dp,
+                shape = shape,
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                spotColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
+            )
+            .clip(shape)
+            .background(Color(0xFFF8F7FC))
             .border(
                 width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f))
-                ),
-                shape = RoundedCornerShape(size * 0.30f),
+                brush = SkrityBrandGradient,
+                shape = shape,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (previewLogo != null) {
-            AsyncImage(
-                model = R.drawable.img_skrity_logo_clean,
-                contentDescription = "Skrity logo",
-                placeholder = previewLogo,
-                error = previewLogo,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size),
-            )
-        } else {
-            Canvas(modifier = Modifier.size(size * 0.72f)) {
-                val w = this.size.width
-                val h = this.size.height
-                val strokeWidth = w * 0.145f
-
-                // Pink-tinted upper S ribbon arc
-                val upperPath = Path().apply {
-                    moveTo(w * 0.70f, h * 0.24f)
-                    cubicTo(w * 0.52f, h * 0.08f, w * 0.18f, h * 0.18f, w * 0.22f, h * 0.40f)
-                    cubicTo(w * 0.25f, h * 0.56f, w * 0.52f, h * 0.52f, w * 0.66f, h * 0.62f)
-                }
-                drawPath(
-                    path = upperPath,
-                    color = Color.White,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-
-                // Soft sky-accented lower S ribbon arc
-                val lowerPath = Path().apply {
-                    moveTo(w * 0.76f, h * 0.62f)
-                    cubicTo(w * 0.80f, h * 0.82f, w * 0.44f, h * 0.92f, w * 0.24f, h * 0.76f)
-                }
-                drawPath(
-                    path = lowerPath,
-                    color = Color(0xFFE0F7FF),
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-
-                // Radiant spark star at top-right
-                val cx = w * 0.79f
-                val cy = h * 0.20f
-                val rOuter = w * 0.12f
-                val rInner = w * 0.038f
-                val star = Path().apply {
-                    moveTo(cx, cy - rOuter)
-                    lineTo(cx + rInner, cy - rInner)
-                    lineTo(cx + rOuter, cy)
-                    lineTo(cx + rInner, cy + rInner)
-                    lineTo(cx, cy + rOuter)
-                    lineTo(cx - rInner, cy + rInner)
-                    lineTo(cx - rOuter, cy)
-                    lineTo(cx - rInner, cy - rInner)
-                    close()
-                }
-                drawPath(path = star, color = Color.White)
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.35f),
-                    radius = w * 0.16f,
-                    center = Offset(cx, cy),
-                )
-            }
-        }
+        AsyncImage(
+            model = R.drawable.img_skrity_brand_logo_1798622016899,
+            contentDescription = "Skrity logo",
+            placeholder = previewLogo,
+            error = previewLogo,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(size)
+                .clip(shape),
+        )
     }
 }
 

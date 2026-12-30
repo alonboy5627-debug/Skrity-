@@ -176,6 +176,7 @@ class SkrityRepository(
             val cleanName = displayName.trim().take(60)
             val cleanHandle = sanitizeHandle(rawHandle)
             if (cleanName.isEmpty()) return Result.failure(IllegalArgumentException("Display name cannot be empty."))
+            if (cleanHandle.length < 3) return Result.failure(IllegalArgumentException("Handle must be at least 3 characters."))
             db.collection("profiles").document(uid).update(
                 mapOf(
                     "displayName" to cleanName,
